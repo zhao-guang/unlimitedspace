@@ -1,0 +1,75 @@
+{
+    "luci-app-unlimitedspace": {
+        "description": "Grant access to UnlimitedSpace LuCI interface",
+        "read": {
+            "ubus": {
+                "luci": ["getUI"],
+                "unlimitedspace": ["*"]
+            },
+            "uci": ["unlimitedspace"]
+        },
+        "write": {
+            "ubus": {
+                "unlimitedspace": ["*"]
+            },
+            "uci": ["unlimitedspace"]
+        }
+    },
+    "unlimitedspace": {
+        "description": "UnlimitedSpace service control",
+        "read": {
+            "file": {
+                "/etc/config/unlimitedspace": ["read"],
+                "/etc/unlimitedspace/rclone.conf": ["read"],
+                "/var/log/unlimitedspace/service.log": ["read"],
+                "/var/run/unlimitedspace.pid": ["read"]
+            },
+            "ubus": {
+                "service": ["list", "get", "status"],
+                "system": ["info", "board"],
+                "network.interface": ["dump"],
+                "network.device": ["status"]
+            },
+            "uci": ["unlimitedspace", "system", "network"]
+        },
+        "write": {
+            "file": {
+                "/etc/config/unlimitedspace": ["write"],
+                "/etc/unlimitedspace/rclone.conf": ["write"],
+                "/var/log/unlimitedspace/service.log": ["write"]
+            },
+            "ubus": {
+                "service": ["start", "stop", "restart", "enable", "disable"],
+                "system": ["reboot", "upgrade"]
+            },
+            "uci": ["unlimitedspace"],
+            "proc": {
+                "/usr/bin/unlimitedspace": ["exec"],
+                "/usr/bin/rclone": ["exec"],
+                "/bin/bash": ["exec"],
+                "/bin/sh": ["exec"]
+            }
+        }
+    },
+    "unlimitedspace-api": {
+        "description": "UnlimitedSpace API access",
+        "read": {
+            "ubus": {
+                "unlimitedspace": ["status", "remotes", "remote_info", "list_dir", "test_remote", "get_auth_url", "get_logs", "diagnose"]
+            },
+            "file": {
+                "/etc/unlimitedspace/rclone.conf": ["read"],
+                "/var/log/unlimitedspace/service.log": ["read"]
+            }
+        },
+        "write": {
+            "ubus": {
+                "unlimitedspace": ["add_alidrive", "add_gdrive", "add_onedrive", "delete_remote", "service_control"]
+            },
+            "proc": {
+                "/usr/bin/unlimitedspace": ["exec"],
+                "/usr/bin/rclone": ["exec"]
+            }
+        }
+    }
+}

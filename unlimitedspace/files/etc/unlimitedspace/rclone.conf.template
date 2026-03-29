@@ -1,0 +1,29 @@
+# rclone 配置文件 - 由 UnlimitedSpace 管理
+# 请勿手动编辑，使用 LuCI 界面或 unlimitedspace 命令管理
+# 
+# 支持的后端类型:
+#   alidrive  - 阿里云盘
+#   drive     - 谷歌网盘 (Google Drive)
+#   onedrive  - 微软 OneDrive
+#
+# 示例配置:
+# [my-alidrive]
+# type = alidrive
+# token = {"access_token":"...","token_type":"Bearer","refresh_token":"...","expiry":"..."}
+#
+# [my-gdrive]
+# type = drive
+# client_id = your_client_id
+# client_secret = your_client_secret
+# scope = drive
+# token = {"access_token":"...","token_type":"Bearer","refresh_token":"...","expiry":"..."}
+# root_folder_id =
+# service_account_file =
+#
+# [my-onedrive]
+# type = onedrive
+# client_id = your_client_id
+# client_secret = your_client_secret
+# token = {"access_token":"...","token_type":"Bearer","refresh_token":"...","expiry":"..."}
+# drive_id = your_drive_id
+# drive_type = personal

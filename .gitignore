@@ -1,0 +1,74 @@
+# OpenWrt 构建文件
+bin/
+build_dir/
+staging_dir/
+tmp/
+feeds/
+.config
+.config.old
+
+# 编译产物
+*.ipk
+*.opk
+*.tar.gz
+*.tar.xz
+*.tar.bz2
+*.zip
+
+# 临时文件
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+.*.swp
+.*.swo
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 编辑器文件
+.vscode/
+.idea/
+*.code-workspace
+
+# 日志文件
+*.log
+logs/
+
+# 二进制文件
+*.o
+*.so
+*.a
+*.exe
+*.dll
+*.pyc
+__pycache__/
+
+# 测试文件
+test_structure.sh
+test_structure.ps1
+
+# 本地配置文件
+local.mk
+local-settings.mk
+
+# 依赖文件
+package/feeds/
+package/openwrt-packages/
+
+# 构建缓存
+.cache/
+.cache.mk
+
+# 文档生成文件
+docs/_build/
+docs/_static/
+docs/_templates/
+
+# 其他
+*.orig
+*.rej
+*.patch

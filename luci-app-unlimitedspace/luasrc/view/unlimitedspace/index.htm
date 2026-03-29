@@ -1,0 +1,234 @@
+<%+header%>
+
+<div class="cbi-map">
+    <h2 name="content"><%:UnlimitedSpace 概览%></h2>
+    <div class="cbi-map-descr"><%:查看 UnlimitedSpace 服务状态和基本信息%></div>
+    
+    <fieldset class="cbi-section">
+        <legend><%:服务状态%></legend>
+        
+        <div class="table" id="status-table">
+            <div class="tr table-titles">
+                <div class="th"><%:项目%></div>
+                <div class="th"><%:状态%></div>
+                <div class="th"><%:操作%></div>
+            </div>
+            <div class="tr">
+                <div class="td"><%:服务状态%></div>
+                <div class="td" id="service-status">-</div>
+                <div class="td">
+                    <button class="cbi-button cbi-button-action" onclick="serviceControl('start')" id="start-btn"><%:启动%></button>
+                    <button class="cbi-button cbi-button-reset" onclick="serviceControl('stop')" id="stop-btn"><%:停止%></button>
+                    <button class="cbi-button cbi-button-apply" onclick="serviceControl('restart')"><%:重启%></button>
+                </div>
+            </div>
+            <div class="tr">
+                <div class="td"><%:开机自启%></div>
+                <div class="td" id="auto-start">-</div>
+                <div class="td">
+                    <button class="cbi-button cbi-button-action" onclick="serviceControl('enable')" id="enable-btn"><%:启用%></button>
+                    <button class="cbi-button cbi-button-reset" onclick="serviceControl('disable')" id="disable-btn"><%:禁用%></button>
+                </div>
+            </div>
+        </div>
+    </fieldset>
+    
+    <fieldset class="cbi-section">
+        <legend><%:服务信息%></legend>
+        
+        <div class="table">
+            <div class="tr">
+                <div class="td" style="width: 30%"><%:WebDAV 端口%></div>
+                <div class="td" id="webdav-port">-</div>
+            </div>
+            <div class="tr">
+                <div class="td"><%:WebDAV 路径%></div>
+                <div class="td" id="webdav-path">-</div>
+            </div>
+            <div class="tr">
+                <div class="td"><%:已配置账户数%></div>
+                <div class="td" id="remote-count">-</div>
+            </div>
+            <div class="tr">
+                <div class="td"><%:rclone 版本%></div>
+                <div class="td" id="rclone-version">-</div>
+            </div>
+        </div>
+    </fieldset>
+    
+    <fieldset class="cbi-section">
+        <legend><%:访问地址%></legend>
+        
+        <div class="table">
+            <div class="tr">
+                <div class="td" style="width: 30%"><%:WebDAV 访问地址%></div>
+                <div class="td" id="webdav-urls">
+                    <em><%:正在获取...%></em>
+                </div>
+            </div>
+        </div>
+        
+        <div class="cbi-value">
+            <label class="cbi-value-title"><%:使用说明%></label>
+            <div class="cbi-value-field">
+                <p><%:可以通过以下方式访问 WebDAV 服务:%></p>
+                <ul>
+                    <li><%:Windows: 添加网络位置或映射网络驱动器%></li>
+                    <li><%:macOS: Finder → 前往 → 连接服务器%></li>
+                    <li><%:Linux: davfs2 或使用文件管理器%></li>
+                    <li><%:Web 浏览器: 直接访问上述地址%></li>
+                </ul>
+            </div>
+        </div>
+    </fieldset>
+    
+    <fieldset class="cbi-section">
+        <legend><%:快速操作%></legend>
+        
+        <div class="cbi-value">
+            <div class="cbi-value-field">
+                <a class="cbi-button cbi-button-action" href="<%=url('admin/services/unlimitedspace/accounts')%>"><%:管理网盘账户%></a>
+                <a class="cbi-button cbi-button-apply" href="<%=url('admin/services/unlimitedspace/settings')%>"><%:服务设置%></a>
+                <a class="cbi-button cbi-button-positive" href="<%=url('admin/services/unlimitedspace/filebrowser')%>"><%:文件浏览器%></a>
+                <button class="cbi-button cbi-button-neutral" onclick="showDiagnose()"><%:诊断报告%></button>
+            </div>
+        </div>
+    </fieldset>
+</div>
+
+<script type="text/javascript">
+// 页面加载时获取状态
+window.onload = function() {
+    updateStatus();
+    setInterval(updateStatus, 5000); // 每5秒更新一次状态
+};
+
+// 更新状态信息
+function updateStatus() {
+    XHR.get('<%=url("admin/services/unlimitedspace/api/status")%>', null,
+        function(xhr, info) {
+            if (xhr.status === 200) {
+                var data = JSON.parse(xhr.responseText);
+                
+                // 更新服务状态
+                var statusText = data.running ? '<span style="color: green">● 运行中 (PID: ' + data.pid + ')</span>' : 
+                    '<span style="color: red">● 已停止</span>';
+                document.getElementById('service-status').innerHTML = statusText;
+                
+                // 更新启用状态
+                var enabledText = data.enabled ? '<span style="color: green">● 已启用</span>' : 
+                    '<span style="color: orange">● 未启用</span>';
+                document.getElementById('auto-start').innerHTML = enabledText;
+                
+                // 更新按钮状态
+                document.getElementById('start-btn').disabled = data.running;
+                document.getElementById('stop-btn').disabled = !data.running;
+                document.getElementById('enable-btn').disabled = data.enabled;
+                document.getElementById('disable-btn').disabled = !data.enabled;
+                
+                // 更新其他信息
+                document.getElementById('webdav-port').textContent = data.port;
+                document.getElementById('webdav-path').textContent = data.path;
+                document.getElementById('remote-count').textContent = data.remote_count;
+                document.getElementById('rclone-version').textContent = data.rclone_version || '未知';
+                
+                // 生成访问地址
+                var urls = '';
+                var baseUrl = 'http://' + window.location.hostname + ':' + data.port + data.path;
+                urls += '<a href="' + baseUrl + '" target="_blank">' + baseUrl + '</a><br>';
+                
+                // 尝试获取其他IP地址
+                XHR.get('<%=url("admin/services/unlimitedspace/api/diagnose")%>', null,
+                    function(xhr2, info2) {
+                        if (xhr2.status === 200) {
+                            var report = JSON.parse(xhr2.responseText).report;
+                            var lines = report.split('\n');
+                            for (var i = 0; i < lines.length; i++) {
+                                if (lines[i].includes('inet ')) {
+                                    var ip = lines[i].match(/\d+\.\d+\.\d+\.\d+/);
+                                    if (ip && ip[0] !== '127.0.0.1') {
+                                        var url = 'http://' + ip[0] + ':' + data.port + data.path;
+                                        urls += '<a href="' + url + '" target="_blank">' + url + '</a><br>';
+                                    }
+                                }
+                            }
+                            document.getElementById('webdav-urls').innerHTML = urls;
+                        }
+                    }
+                );
+            }
+        }
+    );
+}
+
+// 服务控制
+function serviceControl(action) {
+    XHR.post('<%=url("admin/services/unlimitedspace/api/service_control")%>', 
+        { action: action },
+        function(xhr, info) {
+            if (xhr.status === 200) {
+                updateStatus();
+                alert('操作执行成功');
+            } else {
+                alert('操作执行失败');
+            }
+        }
+    );
+}
+
+// 显示诊断报告
+function showDiagnose() {
+    XHR.get('<%=url("admin/services/unlimitedspace/api/diagnose")%>', null,
+        function(xhr, info) {
+            if (xhr.status === 200) {
+                var data = JSON.parse(xhr.responseText);
+                var win = window.open('', '_blank');
+                win.document.write('<pre>' + data.report + '</pre>');
+                win.document.close();
+            }
+        }
+    );
+}
+
+// 查看日志
+function showLogs() {
+    XHR.get('<%=url("admin/services/unlimitedspace/api/get_logs")%>', { lines: 100 },
+        function(xhr, info) {
+            if (xhr.status === 200) {
+                var data = JSON.parse(xhr.responseText);
+                var win = window.open('', '_blank');
+                win.document.write('<pre>' + data.logs + '</pre>');
+                win.document.close();
+            }
+        }
+    );
+}
+</script>
+
+<style type="text/css">
+.table {
+    width: 100%;
+    margin-bottom: 1em;
+}
+.tr {
+    display: table-row;
+}
+.th, .td {
+    display: table-cell;
+    padding: 0.5em;
+    border-bottom: 1px solid #eee;
+}
+.th {
+    font-weight: bold;
+    background-color: #f5f5f5;
+}
+.cbi-section {
+    margin-bottom: 2em;
+}
+.cbi-button {
+    margin-right: 0.5em;
+    margin-bottom: 0.5em;
+}
+</style>
+
+<%+footer%>

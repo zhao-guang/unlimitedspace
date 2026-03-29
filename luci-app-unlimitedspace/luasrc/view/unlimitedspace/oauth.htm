@@ -1,0 +1,208 @@
+<%+header%>
+
+<div class="cbi-map">
+    <h2 name="content"><%:OAuth2 授权%></h2>
+    <div class="cbi-map-descr"><%:获取网盘账户的 OAuth2 授权码%></div>
+    
+    <fieldset class="cbi-section">
+        <legend><%:授权说明%></legend>
+        
+        <div class="cbi-value">
+            <div class="cbi-value-field">
+                <p><%:OAuth2 是标准的授权协议，用于安全地获取访问网盘的权限。%></p>
+                <p><strong><%:授权步骤:%></strong></p>
+                <ol>
+                    <li><%:选择网盘类型并生成授权链接%></li>
+                    <li><%:在浏览器中打开授权链接%></li>
+                    <li><%:登录您的网盘账户并同意授权%></li>
+                    <li><%:复制返回的授权码%></li>
+                    <li><%:在"账户管理"页面中使用授权码添加账户%></li>
+                </ol>
+            </div>
+        </div>
+    </fieldset>
+    
+    <fieldset class="cbi-section">
+        <legend><%:生成授权链接%></legend>
+        
+        <div class="cbi-value">
+            <label class="cbi-value-title"><%:网盘类型%></label>
+            <div class="cbi-value-field">
+                <select id="service-select" class="cbi-input-select">
+                    <option value=""><%:请选择网盘类型%></option>
+                    <option value="alidrive"><%:阿里云盘%></option>
+                    <option value="gdrive"><%:谷歌网盘%></option>
+                    <option value="onedrive"><%:OneDrive%></option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="cbi-value" id="client-id-field" style="display: none;">
+            <label class="cbi-value-title"><%:客户端 ID (可选)%></label>
+            <div class="cbi-value-field">
+                <input type="text" id="client-id" class="cbi-input-text" placeholder="<%=pcdata(translate("留空使用默认客户端ID"))%>" style="width: 60%;">
+            </div>
+        </div>
+        
+        <div class="cbi-value" id="onedrive-type-field" style="display: none;">
+            <label class="cbi-value-title"><%:账户类型%></label>
+            <div class="cbi-value-field">
+                <select id="onedrive-type" class="cbi-input-select">
+                    <option value="personal"><%:个人版%></option>
+                    <option value="business"><%:企业版%></option>
+                    <option value="sharepoint"><%:SharePoint%></option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="cbi-value">
+            <label class="cbi-value-title"><%:操作%></label>
+            <div class="cbi-value-field">
+                <button class="cbi-button cbi-button-action" onclick="generateAuthUrl()" id="generate-btn" disabled><%:生成授权链接%></button>
+            </div>
+        </div>
+    </fieldset>
+    
+    <fieldset class="cbi-section" id="result-section" style="display: none;">
+        <legend><%:授权链接%></legend>
+        
+        <div class="cbi-value">
+            <label class="cbi-value-title"><%:授权链接%></label>
+            <div class="cbi-value-field">
+                <input type="text" id="auth-url" class="cbi-input-text" readonly style="width: 80%;">
+                <button class="cbi-button" onclick="copyAuthUrl()"><%:复制链接%></button>
+                <button class="cbi-button cbi-button-action" onclick="openAuthUrl()"><%:打开链接%></button>
+            </div>
+        </div>
+        
+        <div class="cbi-value">
+            <label class="cbi-value-title"><%:使用说明%></label>
+            <div class="cbi-value-field">
+                <p><%:请按照以下步骤操作:%></p>
+                <ol>
+                    <li><%:点击"打开链接"按钮或复制链接到浏览器中打开%></li>
+                    <li><%:登录您的网盘账户%></li>
+                    <li><%:同意授权请求%></li>
+                    <li><%:复制返回的授权码（通常显示在页面上或重定向URL中）%></li>
+                    <li><%:前往"账户管理"页面，使用授权码添加账户%></li>
+                </ol>
+                <p><strong><%:注意:%></strong> <%:不同网盘的授权流程略有不同:%></p>
+                <ul>
+                    <li><%:阿里云盘: 授权后会显示 refresh_token%></li>
+                    <li><%:谷歌网盘: 授权后会显示授权码%></li>
+                    <li><%:OneDrive: 授权后会重定向到包含授权码的URL%></li>
+                </ul>
+            </div>
+        </div>
+    </fieldset>
+    
+    <fieldset class="cbi-section">
+        <legend><%:常见问题%></legend>
+        
+        <div class="cbi-value">
+            <div class="cbi-value-field">
+                <p><strong>Q: <%:为什么需要 OAuth2 授权?%></strong></p>
+                <p>A: <%:OAuth2 是一种安全的授权协议，允许您在不暴露密码的情况下授权应用访问您的网盘。%></p>
+                
+                <p><strong>Q: <%:授权码在哪里获取?%></strong></p>
+                <p>A: <%:授权成功后，页面会显示授权码或重定向到包含授权码的URL。请仔细查看页面内容。%></p>
+                
+                <p><strong>Q: <%:授权码有效期多久?%></strong></p>
+                <p>A: <%:授权码通常只有几分钟的有效期，请尽快在"账户管理"页面中使用。%></p>
+                
+                <p><strong>Q: <%:可以重复使用授权码吗?%></strong></p>
+                <p>A: <%:不可以，每个授权码只能使用一次。%></p>
+                
+                <p><strong>Q: <%:如何撤销授权?%></strong></p>
+                <p>A: <%:可以在网盘的安全设置中管理已授权的应用。%></p>
+            </div>
+        </div>
+    </fieldset>
+</div>
+
+<script type="text/javascript">
+// 页面加载时设置事件监听
+window.onload = function() {
+    var serviceSelect = document.getElementById('service-select');
+    serviceSelect.onchange = function() {
+        var service = this.value;
+        
+        // 显示/隐藏客户端ID字段
+        var clientIdField = document.getElementById('client-id-field');
+        clientIdField.style.display = service ? 'block' : 'none';
+        
+        // 显示/隐藏 OneDrive 类型字段
+        var onedriveTypeField = document.getElementById('onedrive-type-field');
+        onedriveTypeField.style.display = (service === 'onedrive') ? 'block' : 'none';
+        
+        // 启用/禁用生成按钮
+        document.getElementById('generate-btn').disabled = !service;
+        
+        // 隐藏结果区域
+        document.getElementById('result-section').style.display = 'none';
+    };
+};
+
+// 生成授权链接
+function generateAuthUrl() {
+    var service = document.getElementById('service-select').value;
+    var clientId = document.getElementById('client-id').value;
+    var onedriveType = document.getElementById('onedrive-type').value;
+    
+    if (!service) {
+        alert('<%:请选择网盘类型%>');
+        return;
+    }
+    
+    var params = { service: service };
+    if (clientId) params.client_id = clientId;
+    if (service === 'onedrive') params.drive_type = onedriveType;
+    
+    XHR.get('<%=url("admin/services/unlimitedspace/api/get_auth_url")%>', params,
+        function(xhr, info) {
+            if (xhr.status === 200) {
+                var data = JSON.parse(xhr.responseText);
+                if (data.url) {
+                    document.getElementById('auth-url').value = data.url;
+                    document.getElementById('result-section').style.display = 'block';
+                    
+                    // 滚动到结果区域
+                    document.getElementById('result-section').scrollIntoView({ behavior: 'smooth' });
+                } else {
+                    alert('<%:生成授权链接失败%>');
+                }
+            } else {
+                alert('<%:生成授权链接失败%>');
+            }
+        }
+    );
+}
+
+// 复制授权链接
+function copyAuthUrl() {
+    var input = document.getElementById('auth-url');
+    input.select();
+    document.execCommand('copy');
+    alert('<%:链接已复制到剪贴板%>');
+}
+
+// 打开授权链接
+function openAuthUrl() {
+    var url = document.getElementById('auth-url').value;
+    if (url) {
+        window.open(url, '_blank');
+    }
+}
+</script>
+
+<style type="text/css">
+.cbi-section {
+    margin-bottom: 2em;
+}
+.cbi-button {
+    margin-right: 5px;
+    margin-bottom: 5px;
+}
+</style>
+
+<%+footer%>

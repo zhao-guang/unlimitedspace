@@ -1,0 +1,13 @@
+config unlimitedspace 'settings'
+	option enabled '0'
+	option webdav_port '8088'
+	option webdav_path '/webdav'
+	option webdav_user 'admin'
+	option webdav_password 'password'
+	option webdav_read_only '0'
+	option log_level 'ERROR'
+	option rclone_config '/etc/unlimitedspace/rclone.conf'
+	option cache_dir '/tmp/unlimitedspace/cache'
+	option vfs_cache_mode 'minimal'
+
+

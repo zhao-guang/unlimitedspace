@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UnlimitedSpace OAuth2 回调</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 500px;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .status {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .status-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+        
+        .status.success .status-icon {
+            color: #4CAF50;
+        }
+        
+        .status.error .status-icon {
+            color: #F44336;
+        }
+        
+        .status h2 {
+            font-size: 20px;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .status p {
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .code-box {
+            background: #f5f5f5;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            position: relative;
+        }
+        
+        .code-box pre {
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 14px;
+            color: #333;
+            word-break: break-all;
+            white-space: pre-wrap;
+        }
+        
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.3s;
+        }
+        
+        .copy-btn:hover {
+            background: #5a6fd8;
+        }
+        
+        .copy-btn.copied {
+            background: #4CAF50;
+        }
+        
+        .instructions {
+            background: #e8f5e8;
+            border-left: 4px solid #4CAF50;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        
+        .instructions h3 {
+            color: #2e7d32;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .instructions ol {
+            padding-left: 20px;
+            margin-bottom: 10px;
+        }
+        
+        .instructions li {
+            margin-bottom: 5px;
+            line-height: 1.5;
+        }
+        
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            text-decoration: none;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5a6fd8;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+        }
+        
+        .btn-secondary:hover {
+            background: #e8e8e8;
+            transform: translateY(-2px);
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+            font-size: 12px;
+            border-top: 1px solid #eee;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                border-radius: 10px;
+            }
+            
+            .header {
+                padding: 20px;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+            
+            .actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>UnlimitedSpace OAuth2 回调</h1>
+            <p>授权结果页面</p>
+        </div>
+        
+        <div class="content">
+            <div id="loading-status" class="status">
+                <div class="status-icon">⏳</div>
+                <h2>正在处理授权...</h2>
+                <p>请稍候，正在验证您的授权信息。</p>
+            </div>
+            
+            <div id="success-status" class="status success hidden">
+                <div class="status-icon">✅</div>
+                <h2>授权成功！</h2>
+                <p>您的网盘账户已成功授权。</p>
+                
+                <div class="code-box">
+                    <pre id="auth-code"></pre>
+                    <button class="copy-btn" onclick="copyAuthCode()">复制代码</button>
+                </div>
+                
+                <div class="instructions">
+                    <h3>下一步操作</h3>
+                    <ol>
+                        <li>复制上面的授权码</li>
+                        <li>返回 UnlimitedSpace 管理界面</li>
+                        <li>在"账户管理"页面中添加新账户</li>
+                        <li>粘贴授权码并完成账户配置</li>
+                    </ol>
+                </div>
+                
+                <div class="actions">
+                    <button class="btn btn-primary" onclick="closeWindow()">完成并关闭</button>
+                    <button class="btn btn-secondary" onclick="copyAuthCode()">再次复制代码</button>
+                </div>
+            </div>
+            
+            <div id="error-status" class="status error hidden">
+                <div class="status-icon">❌</div>
+                <h2>授权失败</h2>
+                <p id="error-message">授权过程中出现错误。</p>
+                
+                <div class="instructions">
+                    <h3>可能的原因</h3>
+                    <ol>
+                        <li>授权码已过期</li>
+                        <li>网络连接问题</li>
+                        <li>用户取消了授权</li>
+                        <li>应用权限不足</li>
+                    </ol>
+                </div>
+                
+                <div class="actions">
+                    <button class="btn btn-primary" onclick="retryAuth()">重新尝试</button>
+                    <button class="btn btn-secondary" onclick="closeWindow()">关闭窗口</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>UnlimitedSpace &copy; 2024 - 基于 rclone 和 WebDAV 技术</p>
+        </div>
+    </div>
+    
+    <script>
+        // 解析URL参数
+        function getUrlParams() {
+            const params = new URLSearchParams(window.location.search);
+            const hashParams = new URLSearchParams(window.location.hash.substring(1));
+            
+            const result = {};
+            
+            // 从查询参数获取
+            for (const [key, value] of params) {
+                result[key] = value;
+            }
+            
+            // 从hash参数获取（OAuth2常用）
+            for (const [key, value] of hashParams) {
+                result[key] = value;
+            }
+            
+            return result;
+        }
+        
+        // 提取授权码
+        function extractAuthCode(params) {
+            // 尝试从不同参数中提取授权码
+            return params.code || 
+                   params.authorization_code || 
+                   params.access_token || 
+                   params.refresh_token ||
+                   params.auth_code;
+        }
+        
+        // 复制授权码
+        function copyAuthCode() {
+            const codeElement = document.getElementById('auth-code');
+            const code = codeElement.textContent;
+            
+            navigator.clipboard.writeText(code).then(() => {
+                const copyBtn = document.querySelector('.copy-btn');
+                copyBtn.textContent = '已复制';
+                copyBtn.classList.add('copied');
+                
+                setTimeout(() => {
+                    copyBtn.textContent = '复制代码';
+                    copyBtn.classList.remove('copied');
+                }, 2000);
+            }).catch(err => {
+                alert('复制失败，请手动选择并复制代码');
+            });
+        }
+        
+        // 关闭窗口
+        function closeWindow() {
+            window.close();
+        }
+        
+        // 重新尝试授权
+        function retryAuth() {
+            // 获取原始授权URL（从referrer或localStorage）
+            const authUrl = localStorage.getItem('unlimitedspace_auth_url') || 
+                           document.referrer ||
+                           'javascript:history.back()';
+            
+            if (authUrl && authUrl !== 'javascript:history.back()') {
+                window.location.href = authUrl;
+            } else {
+                window.history.back();
+            }
+        }
+        
+        // 处理授权结果
+        function processAuthResult() {
+            const params = getUrlParams();
+            const authCode = extractAuthCode(params);
+            
+            const loading = document.getElementById('loading-status');
+            const success = document.getElementById('success-status');
+            const error = document.getElementById('error-status');
+            
+            if (authCode) {
+                // 授权成功
+                loading.classList.add('hidden');
+                success.classList.remove('hidden');
+                
+                document.getElementById('auth-code').textContent = authCode;
+                
+                // 存储授权码到localStorage（供父窗口使用）
+                try {
+                    localStorage.setItem('unlimitedspace_auth_code', authCode);
+                    localStorage.setItem('unlimitedspace_auth_params', JSON.stringify(params));
+                } catch (e) {
+                    console.log('无法存储到localStorage:', e);
+                }
+                
+                // 尝试通知父窗口
+                try {
+                    if (window.opener) {
+                        window.opener.postMessage({
+                            type: 'unlimitedspace_auth_success',
+                            code: authCode,
+                            params: params
+                        }, '*');
+                    }
+                } catch (e) {
+                    console.log('无法通知父窗口:', e);
+                }
+            } else {
+                // 授权失败
+                loading.classList.add('hidden');
+                error.classList.remove('hidden');
+                
+                const errorMsg = params.error_description || 
+                                params.error || 
+                                '未知错误';
+                document.getElementById('error-message').textContent = errorMsg;
+                
+                // 存储错误信息
+                try {
+                    localStorage.setItem('unlimitedspace_auth_error', errorMsg);
+                } catch (e) {
+                    console.log('无法存储错误信息:', e);
+                }
+            }
+        }
+        
+        // 页面加载完成后处理
+        window.addEventListener('load', function() {
+            // 延迟处理，让用户看到加载状态
+            setTimeout(processAuthResult, 1000);
+        });
+        
+        // 监听来自父窗口的消息
+        window.addEventListener('message', function(event) {
+            if (event.data && event.data.type === 'unlimitedspace_auth_request') {
+                // 存储授权URL
+                if (event.data.authUrl) {
+                    localStorage.setItem('unlimitedspace_auth_url', event.data.authUrl);
+                }
+            }
+        });
+    </script>
+</body>
+</html>

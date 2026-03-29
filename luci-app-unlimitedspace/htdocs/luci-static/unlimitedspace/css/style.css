@@ -1,0 +1,313 @@
+/* UnlimitedSpace 自定义样式 */
+
+/* 状态指示器 */
+.status-indicator {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 5px;
+}
+
+.status-running {
+    background-color: #4CAF50;
+    box-shadow: 0 0 5px #4CAF50;
+}
+
+.status-stopped {
+    background-color: #F44336;
+    box-shadow: 0 0 5px #F44336;
+}
+
+.status-disabled {
+    background-color: #FF9800;
+    box-shadow: 0 0 5px #FF9800;
+}
+
+/* 文件浏览器样式 */
+.file-icon {
+    margin-right: 8px;
+    font-size: 16px;
+}
+
+.file-directory {
+    color: #2196F3;
+}
+
+.file-regular {
+    color: #4CAF50;
+}
+
+.file-list-item {
+    cursor: pointer;
+    padding: 8px;
+    border-bottom: 1px solid #eee;
+    transition: background-color 0.2s;
+}
+
+.file-list-item:hover {
+    background-color: #f5f5f5;
+}
+
+.file-list-item.selected {
+    background-color: #e3f2fd;
+}
+
+/* 进度条 */
+.progress-container {
+    width: 100%;
+    background-color: #f1f1f1;
+    border-radius: 4px;
+    margin: 10px 0;
+}
+
+.progress-bar {
+    height: 20px;
+    background-color: #4CAF50;
+    border-radius: 4px;
+    text-align: center;
+    line-height: 20px;
+    color: white;
+    transition: width 0.3s;
+}
+
+/* 卡片布局 */
+.card {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.card-title {
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 15px;
+    color: #333;
+    border-bottom: 2px solid #f0f0f0;
+    padding-bottom: 10px;
+}
+
+/* 按钮组 */
+.btn-group {
+    display: flex;
+    gap: 10px;
+    margin: 15px 0;
+}
+
+.btn-group .cbi-button {
+    flex: 1;
+}
+
+/* 信息面板 */
+.info-panel {
+    background: #f8f9fa;
+    border-left: 4px solid #2196F3;
+    padding: 15px;
+    margin: 15px 0;
+    border-radius: 4px;
+}
+
+.info-panel.warning {
+    border-left-color: #FF9800;
+    background: #fff8e1;
+}
+
+.info-panel.success {
+    border-left-color: #4CAF50;
+    background: #e8f5e8;
+}
+
+.info-panel.error {
+    border-left-color: #F44336;
+    background: #ffebee;
+}
+
+/* 表格增强 */
+.table-enhanced {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 15px 0;
+}
+
+.table-enhanced th {
+    background: #f5f5f5;
+    font-weight: bold;
+    text-align: left;
+    padding: 12px;
+    border-bottom: 2px solid #ddd;
+}
+
+.table-enhanced td {
+    padding: 12px;
+    border-bottom: 1px solid #eee;
+}
+
+.table-enhanced tr:hover {
+    background-color: #f9f9f9;
+}
+
+/* 标签 */
+.badge {
+    display: inline-block;
+    padding: 3px 8px;
+    font-size: 12px;
+    font-weight: bold;
+    border-radius: 12px;
+    margin: 0 5px;
+}
+
+.badge-primary {
+    background: #2196F3;
+    color: white;
+}
+
+.badge-success {
+    background: #4CAF50;
+    color: white;
+}
+
+.badge-warning {
+    background: #FF9800;
+    color: white;
+}
+
+.badge-danger {
+    background: #F44336;
+    color: white;
+}
+
+/* 加载动画 */
+.loading {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid #3498db;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+    .card {
+        padding: 15px;
+    }
+    
+    .btn-group {
+        flex-direction: column;
+    }
+    
+    .table-enhanced {
+        font-size: 14px;
+    }
+    
+    .table-enhanced th,
+    .table-enhanced td {
+        padding: 8px;
+    }
+}
+
+/* 工具提示 */
+.tooltip {
+    position: relative;
+    display: inline-block;
+    border-bottom: 1px dotted #666;
+    cursor: help;
+}
+
+.tooltip .tooltiptext {
+    visibility: hidden;
+    width: 200px;
+    background-color: #333;
+    color: #fff;
+    text-align: center;
+    border-radius: 6px;
+    padding: 5px;
+    position: absolute;
+    z-index: 1;
+    bottom: 125%;
+    left: 50%;
+    margin-left: -100px;
+    opacity: 0;
+    transition: opacity 0.3s;
+    font-size: 12px;
+}
+
+.tooltip:hover .tooltiptext {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* 分页 */
+.pagination {
+    display: flex;
+    justify-content: center;
+    margin: 20px 0;
+    gap: 5px;
+}
+
+.pagination .page-item {
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    background: white;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.pagination .page-item.active {
+    background: #2196F3;
+    color: white;
+    border-color: #2196F3;
+}
+
+.pagination .page-item:hover:not(.active) {
+    background: #f5f5f5;
+}
+
+/* 折叠面板 */
+.collapsible {
+    background-color: #f1f1f1;
+    color: #333;
+    cursor: pointer;
+    padding: 15px;
+    width: 100%;
+    border: none;
+    text-align: left;
+    outline: none;
+    font-size: 16px;
+    margin: 5px 0;
+    border-radius: 4px;
+    transition: background-color 0.3s;
+}
+
+.collapsible:hover {
+    background-color: #ddd;
+}
+
+.collapsible:after {
+    content: '\002B';
+    color: #666;
+    font-weight: bold;
+    float: right;
+    margin-left: 5px;
+}
+
+.collapsible.active:after {
+    content: "\2212";
+}
+
+.collapsible-content {
+    padding: 0 15px;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.2s ease-out;
+    background-color: white;
+    border-radius: 0 0 4px 4px;
+}

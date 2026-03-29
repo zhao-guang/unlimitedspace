@@ -1,0 +1,456 @@
+<%+header%>
+
+<div class="cbi-map">
+    <h2 name="content"><%:UnlimitedSpace 文件浏览器%></h2>
+    <div class="cbi-map-descr"><%:浏览和管理网盘中的文件%></div>
+    
+    <fieldset class="cbi-section">
+        <legend><%:选择网盘账户%></legend>
+        
+        <div class="cbi-value">
+            <label class="cbi-value-title"><%:网盘账户%></label>
+            <div class="cbi-value-field">
+                <select id="remote-select" class="cbi-input-select" onchange="changeRemote()">
+                    <option value=""><%:请选择网盘账户%></option>
+                </select>
+                <button class="cbi-button cbi-button-action" onclick="refreshRemotes()"><%:刷新列表%></button>
+            </div>
+        </div>
+        
+        <div class="cbi-value" id="remote-info" style="display: none;">
+            <label class="cbi-value-title"><%:账户信息%></label>
+            <div class="cbi-value-field">
+                <div id="info-content"></div>
+            </div>
+        </div>
+    </fieldset>
+    
+    <fieldset class="cbi-section">
+        <legend><%:文件浏览%></legend>
+        
+        <div class="cbi-value">
+            <label class="cbi-value-title"><%:当前路径%></label>
+            <div class="cbi-value-field">
+                <div id="current-path" style="font-family: monospace; padding: 5px; background: #f5f5f5; border-radius: 3px;">/</div>
+            </div>
+        </div>
+        
+        <div class="cbi-value">
+            <label class="cbi-value-title"><%:导航%></label>
+            <div class="cbi-value-field">
+                <button class="cbi-button" onclick="goUp()" id="up-btn" disabled><%:上一级%></button>
+                <button class="cbi-button" onclick="goHome()" id="home-btn" disabled><%:根目录%></button>
+                <button class="cbi-button" onclick="refreshDir()" id="refresh-btn" disabled><%:刷新%></button>
+            </div>
+        </div>
+        
+        <div class="table" id="file-table" style="display: none;">
+            <div class="tr table-titles">
+                <div class="th" style="width: 40%"><%:名称%></div>
+                <div class="th" style="width: 15%"><%:类型%></div>
+                <div class="th" style="width: 15%"><%:大小%></div>
+                <div class="th" style="width: 20%"><%:修改时间%></div>
+                <div class="th" style="width: 10%"><%:操作%></div>
+            </div>
+            <tbody id="file-list">
+                <!-- 文件列表将通过JS动态填充 -->
+            </tbody>
+        </div>
+        
+        <div id="empty-dir" style="display: none; text-align: center; padding: 2em; color: #999;">
+            <em><%:目录为空%></em>
+        </div>
+        
+        <div id="loading" style="text-align: center; padding: 2em;">
+            <em><%:请先选择网盘账户%></em>
+        </div>
+    </fieldset>
+    
+    <fieldset class="cbi-section">
+        <legend><%:文件操作%></legend>
+        
+        <div class="cbi-value">
+            <label class="cbi-value-title"><%:文件分享%></label>
+            <div class="cbi-value-field">
+                <input type="text" id="share-path" class="cbi-input-text" placeholder="<%=pcdata(translate("文件路径，如：/documents/file.txt"))%>" style="width: 60%;" disabled>
+                <button class="cbi-button cbi-button-action" onclick="getShareLink()" id="share-btn" disabled><%:获取分享链接%></button>
+            </div>
+        </div>
+        
+        <div class="cbi-value" id="share-result" style="display: none;">
+            <label class="cbi-value-title"><%:分享链接%></label>
+            <div class="cbi-value-field">
+                <input type="text" id="share-link" class="cbi-input-text" readonly style="width: 80%;">
+                <button class="cbi-button" onclick="copyShareLink()"><%:复制%></button>
+            </div>
+        </div>
+    </fieldset>
+</div>
+
+<script type="text/javascript">
+// 全局变量
+var currentRemote = '';
+var currentPath = '/';
+var pathHistory = ['/'];
+
+// 页面加载时获取账户列表
+window.onload = function() {
+    refreshRemotes();
+};
+
+// 刷新账户列表
+function refreshRemotes() {
+    XHR.get('<%=url("admin/services/unlimitedspace/api/remotes")%>', null,
+        function(xhr, info) {
+            if (xhr.status === 200) {
+                var remotes = JSON.parse(xhr.responseText);
+                var select = document.getElementById('remote-select');
+                select.innerHTML = '<option value=""><%:请选择网盘账户%></option>';
+                
+                for (var i = 0; i < remotes.length; i++) {
+                    var option = document.createElement('option');
+                    option.value = remotes[i].name;
+                    option.textContent = remotes[i].display_name + ' (' + remotes[i].name + ')';
+                    select.appendChild(option);
+                }
+            }
+        }
+    );
+}
+
+// 切换网盘账户
+function changeRemote() {
+    var select = document.getElementById('remote-select');
+    var remote = select.value;
+    
+    if (!remote) {
+        document.getElementById('remote-info').style.display = 'none';
+        document.getElementById('file-table').style.display = 'none';
+        document.getElementById('empty-dir').style.display = 'none';
+        document.getElementById('loading').style.display = 'block';
+        resetButtons();
+        return;
+    }
+    
+    currentRemote = remote;
+    currentPath = '/';
+    pathHistory = ['/'];
+    
+    // 获取账户信息
+    XHR.get('<%=url("admin/services/unlimitedspace/api/remote_info")%>', { name: remote },
+        function(xhr, info) {
+            if (xhr.status === 200) {
+                var data = JSON.parse(xhr.responseText);
+                var infoHtml = '';
+                
+                infoHtml += '<strong>' + data.display_name + '</strong><br>';
+                infoHtml += '<small>';
+                infoHtml += '总空间: ' + (data.total || '未知') + ' | ';
+                infoHtml += '已用: ' + (data.used || '未知') + ' | ';
+                infoHtml += '可用: ' + (data.free || '未知') + '<br>';
+                infoHtml += '状态: ' + (data.connected ? '<span style="color: green">● 已连接</span>' : 
+                    '<span style="color: red">● 连接失败</span>');
+                infoHtml += '</small>';
+                
+                document.getElementById('info-content').innerHTML = infoHtml;
+                document.getElementById('remote-info').style.display = 'block';
+                
+                // 启用按钮
+                enableButtons();
+                
+                // 加载目录
+                loadDirectory();
+            }
+        }
+    );
+}
+
+// 加载目录
+function loadDirectory() {
+    if (!currentRemote) return;
+    
+    document.getElementById('file-table').style.display = 'none';
+    document.getElementById('empty-dir').style.display = 'none';
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('loading').innerHTML = '<em><%:正在加载...%></em>';
+    
+    // 更新路径显示
+    document.getElementById('current-path').textContent = currentPath;
+    
+    XHR.get('<%=url("admin/services/unlimitedspace/api/list_dir")%>', 
+        { name: currentRemote, path: currentPath },
+        function(xhr, info) {
+            document.getElementById('loading').style.display = 'none';
+            
+            if (xhr.status === 200) {
+                var files = JSON.parse(xhr.responseText);
+                var fileList = document.getElementById('file-list');
+                fileList.innerHTML = '';
+                
+                if (files.length === 0) {
+                    document.getElementById('empty-dir').style.display = 'block';
+                    return;
+                }
+                
+                // 排序：目录在前，文件在后
+                files.sort(function(a, b) {
+                    if (a.IsDir && !b.IsDir) return -1;
+                    if (!a.IsDir && b.IsDir) return 1;
+                    return a.Name.localeCompare(b.Name);
+                });
+                
+                // 添加父目录项（如果不是根目录）
+                if (currentPath !== '/') {
+                    var row = createFileRow({
+                        Name: '..',
+                        IsDir: true,
+                        Size: 0,
+                        ModTime: ''
+                    }, true);
+                    fileList.appendChild(row);
+                }
+                
+                // 添加文件项
+                for (var i = 0; i < files.length; i++) {
+                    var row = createFileRow(files[i], false);
+                    fileList.appendChild(row);
+                }
+                
+                document.getElementById('file-table').style.display = 'table';
+            } else {
+                alert('<%:加载目录失败%>');
+            }
+        }
+    );
+}
+
+// 创建文件行
+function createFileRow(file, isParent) {
+    var row = document.createElement('div');
+    row.className = 'tr';
+    
+    // 名称列
+    var nameCell = document.createElement('div');
+    nameCell.className = 'td';
+    
+    var icon = file.IsDir ? '📁' : '📄';
+    var name = document.createElement('span');
+    name.style.cursor = 'pointer';
+    name.style.color = file.IsDir ? '#0066cc' : '#333';
+    name.innerHTML = icon + ' ' + (isParent ? '..' : file.Name);
+    
+    if (file.IsDir) {
+        name.onclick = function() {
+            navigateTo(file.Name, isParent);
+        };
+    } else {
+        name.onclick = function() {
+            selectFile(file.Path || (currentPath === '/' ? '/' + file.Name : currentPath + '/' + file.Name));
+        };
+    }
+    
+    nameCell.appendChild(name);
+    
+    // 类型列
+    var typeCell = document.createElement('div');
+    typeCell.className = 'td';
+    typeCell.textContent = file.IsDir ? '<%:目录%>' : '<%:文件%>';
+    
+    // 大小列
+    var sizeCell = document.createElement('div');
+    sizeCell.className = 'td';
+    if (file.IsDir) {
+        sizeCell.textContent = '-';
+    } else {
+        sizeCell.textContent = formatFileSize(file.Size);
+    }
+    
+    // 时间列
+    var timeCell = document.createElement('div');
+    timeCell.className = 'td';
+    if (file.ModTime) {
+        var date = new Date(file.ModTime);
+        timeCell.textContent = date.toLocaleString();
+    } else {
+        timeCell.textContent = '-';
+    }
+    
+    // 操作列
+    var actionCell = document.createElement('div');
+    actionCell.className = 'td';
+    
+    if (!file.IsDir && !isParent) {
+        var downloadBtn = document.createElement('button');
+        downloadBtn.className = 'cbi-button cbi-button-action';
+        downloadBtn.textContent = '<%:下载%>';
+        downloadBtn.onclick = function() {
+            downloadFile(file.Path || (currentPath === '/' ? '/' + file.Name : currentPath + '/' + file.Name));
+        };
+        actionCell.appendChild(downloadBtn);
+    }
+    
+    row.appendChild(nameCell);
+    row.appendChild(typeCell);
+    row.appendChild(sizeCell);
+    row.appendChild(timeCell);
+    row.appendChild(actionCell);
+    
+    return row;
+}
+
+// 导航到目录
+function navigateTo(name, isParent) {
+    if (isParent) {
+        // 返回上一级
+        if (pathHistory.length > 1) {
+            pathHistory.pop();
+            currentPath = pathHistory[pathHistory.length - 1];
+        }
+    } else if (name === '..') {
+        // 处理父目录
+        var parts = currentPath.split('/').filter(p => p !== '');
+        if (parts.length > 0) {
+            parts.pop();
+            currentPath = '/' + parts.join('/');
+            if (currentPath === '') currentPath = '/';
+        }
+        pathHistory.push(currentPath);
+    } else {
+        // 进入子目录
+        var newPath = currentPath === '/' ? '/' + name : currentPath + '/' + name;
+        currentPath = newPath;
+        pathHistory.push(currentPath);
+    }
+    
+    loadDirectory();
+}
+
+// 选择文件
+function selectFile(path) {
+    document.getElementById('share-path').value = path;
+    document.getElementById('share-btn').disabled = false;
+}
+
+// 获取分享链接
+function getShareLink() {
+    var path = document.getElementById('share-path').value;
+    if (!path) {
+        alert('<%:请先选择文件%>');
+        return;
+    }
+    
+    XHR.post('<%=url("admin/services/unlimitedspace/api/get_share_link")%>', 
+        { name: currentRemote, path: path },
+        function(xhr, info) {
+            if (xhr.status === 200) {
+                var data = JSON.parse(xhr.responseText);
+                if (data.url) {
+                    document.getElementById('share-link').value = data.url;
+                    document.getElementById('share-result').style.display = 'block';
+                } else {
+                    alert('<%:获取分享链接失败%>');
+                }
+            } else {
+                alert('<%:获取分享链接失败%>');
+            }
+        }
+    );
+}
+
+// 复制分享链接
+function copyShareLink() {
+    var input = document.getElementById('share-link');
+    input.select();
+    document.execCommand('copy');
+    alert('<%:链接已复制到剪贴板%>');
+}
+
+// 下载文件
+function downloadFile(path) {
+    // 这里需要实现文件下载功能
+    // 由于安全限制，可能需要通过其他方式实现
+    alert('<%:文件下载功能需要 WebDAV 客户端支持。您可以通过 WebDAV 访问地址直接访问文件。%>');
+}
+
+// 返回上一级
+function goUp() {
+    if (currentPath !== '/') {
+        navigateTo('..', false);
+    }
+}
+
+// 返回根目录
+function goHome() {
+    currentPath = '/';
+    pathHistory = ['/'];
+    loadDirectory();
+}
+
+// 刷新目录
+function refreshDir() {
+    loadDirectory();
+}
+
+// 启用按钮
+function enableButtons() {
+    document.getElementById('up-btn').disabled = false;
+    document.getElementById('home-btn').disabled = false;
+    document.getElementById('refresh-btn').disabled = false;
+    document.getElementById('share-btn').disabled = true;
+}
+
+// 重置按钮
+function resetButtons() {
+    document.getElementById('up-btn').disabled = true;
+    document.getElementById('home-btn').disabled = true;
+    document.getElementById('refresh-btn').disabled = true;
+    document.getElementById('share-btn').disabled = true;
+    document.getElementById('share-result').style.display = 'none';
+    document.getElementById('share-path').value = '';
+}
+
+// 格式化文件大小
+function formatFileSize(bytes) {
+    if (bytes === 0) return '0 B';
+    var k = 1024;
+    var sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+    var i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+</script>
+
+<style type="text/css">
+.table {
+    width: 100%;
+    margin-bottom: 1em;
+    border-collapse: collapse;
+}
+.tr {
+    display: table-row;
+}
+.th, .td {
+    display: table-cell;
+    padding: 8px;
+    border-bottom: 1px solid #eee;
+    vertical-align: middle;
+}
+.th {
+    font-weight: bold;
+    background-color: #f5f5f5;
+}
+.cbi-section {
+    margin-bottom: 2em;
+}
+.cbi-button {
+    margin-right: 5px;
+    margin-bottom: 5px;
+}
+#file-list .tr:hover {
+    background-color: #f9f9f9;
+}
+#file-list span:hover {
+    text-decoration: underline;
+}
+</style>
+
+<%+footer%>
