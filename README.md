@@ -279,4 +279,21 @@ ssh root@路由器 "opkg install /tmp/unlimitedspace*.ipk"
 
 ---
 
+## GitHub 仓库设置
+
+项目已配置为 Git 仓库，可以轻松推送到 GitHub：
+
+### 快速推送步骤
+1. 在 GitHub 上创建名为 `unlimitedspace` 的空仓库
+2. 运行推送脚本：
+   ```powershell
+   .\push_to_github.ps1 -GitHubUsername "你的GitHub用户名"
+   ```
+3. 按照脚本提示完成推送
+
+### 详细指南
+查看 [GITHUB_SETUP.md](GITHUB_SETUP.md) 获取完整说明。
+
+---
+
 **注意**：本项目为开源软件，使用网盘服务请遵守相应服务条款。开发者不对数据丢失或服务中断负责。
